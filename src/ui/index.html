@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaestroSync — DaVinci Resolve Audio Sync</title>
+  <link rel="icon" type="image/png" sizes="256x256" href="/icon-256.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24">
+            <rect x="2" y="12" width="4" height="8" rx="2" fill="#f59e0b"/>
+            <rect x="8" y="6" width="4" height="20" rx="2" fill="#fbbf24"/>
+            <rect x="14" y="3" width="4" height="26" rx="2" fill="#38bdf8"/>
+            <rect x="20" y="8" width="4" height="16" rx="2" fill="#22d3ee"/>
+            <rect x="26" y="11" width="4" height="10" rx="2" fill="#f59e0b"/>
+          </svg>
+        </div>
+        <div>
+          <h1>MaestroSync</h1>
+          <span class="subtitle">Multi-Cam, Speech, Music &amp; React Segment Aligner for DaVinci Resolve Free</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="resolveBadge" class="status-pill pending">
+          <span class="dot"></span>
+          <span id="resolveBadgeText">Checking Resolve Script...</span>
+        </div>
+        <button id="btnInstallResolve" class="btn btn-ghost btn-sm" title="Install Lua script to DaVinci Resolve Utility menu">
+          Install Resolve Script
+        </button>
+        <button id="btnDropPad" class="btn btn-secondary btn-sm" title="Open always-on-top Windows Drop Box for dragging directly from Explorer">
+          Native Drop Pad
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="panel left-panel">
+        <div class="panel-header">
+          <h2>1. Shoot Media &amp; Audio Sources</h2>
+          <div class="btn-group">
+            <button id="btnAddFiles" class="btn btn-primary btn-sm">+ Add Files</button>
+            <button id="btnAddFolder" class="btn btn-secondary btn-sm">+ Add Folder</button>
+            <button id="btnClearFiles" class="btn btn-ghost btn-sm" title="Clear list">Clear</button>
+          </div>
+        </div>
+
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-zone-inner">
+            <div class="drop-icon">⬇</div>
+            <div class="drop-title">Drop camera, screen capture, song &amp; mic files here</div>
+            <div class="drop-hint">
+              For instant zero-copy drag from Explorer, click <strong>Native Drop Pad</strong> or use <strong>Add Files / Folder</strong>.
+            </div>
+          </div>
+        </div>
+
+        <div id="fileList" class="file-list"></div>
+      </section>
+
+      <section class="panel right-panel">
+        <div class="panel-header">
+          <h2>2. Sync Configuration &amp; Output</h2>
+        </div>
+
+        <div class="controls-grid">
+          <label class="field">
+            <span>Timeline Name</span>
+            <input id="inputTimelineName" type="text" placeholder="Maestro_Session_Sync" />
+          </label>
+
+          <div class="field">
+            <span>Output Mode</span>
+            <div class="segmented" id="modeSegmented">
+              <button type="button" class="seg-btn active" data-mode="stacked">Stacked Timeline</button>
+              <button type="button" class="seg-btn" data-mode="multicam">Multicam Clip</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggles-list">
+          <label class="toggle-row">
+            <input id="chkReactSegments" type="checkbox" checked />
+            <div>
+              <strong>Auto-detect paused / restarted react segments</strong>
+              <small>Finds every place an original song or video was paused, resumed, or rewound inside the reaction.</small>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <input id="chkMuteScratch" type="checkbox" checked />
+            <div>
+              <strong>Mute non-master camera scratch audio</strong>
+              <small>Non-destructively sets camera scratch audio to -96 dB when keeping master or external mic audio.</small>
+            </div>
+          </label>
+          <label class="toggle-row">
+            <input id="chkPackMobile" type="checkbox" />
+            <div>
+              <strong>Pack non-overlapping mobile clips onto shared track</strong>
+              <small>Combines short mobile clips on one video lane instead of separate V-tracks.</small>
+            </div>
+          </label>
+        </div>
+
+        <div class="director-card">
+          <div class="director-card-head">
+            <strong>Mobile Camera Stabilization &amp; Smart Cut Director</strong>
+            <span class="badge badge-ok">Gyroflow GPU</span>
+          </div>
+          <label class="toggle-row">
+            <input id="chkAutoCutMobile" type="checkbox" checked />
+            <div>
+              <strong>Smart Mobile Cut Recommendations</strong>
+              <small>Keeps smooth pans/active shots, cuts long pauses back to Static Camera, and excludes floor/ground/blur/whip-pans.</small>
+            </div>
+          </label>
+          <div class="director-params">
+            <label>Pause &gt; <input id="numMaxPause" type="number" min="1" max="30" step="0.5" value="4.0" /> s</label>
+            <label>Min shot <input id="numMinShot" type="number" min="0.5" max="15" step="0.5" value="2.5" /> s</label>
+            <label>Filter
+              <select id="selCutSensitivity">
+                <option value="relaxed">Relaxed</option>
+                <option value="normal" selected>Normal</option>
+                <option value="strict">Strict</option>
+              </select>
+            </label>
+          </div>
+          <div class="director-stab-row">
+            <label class="toggle-row" style="flex:1;">
+              <input id="chkStabilizeMobile" type="checkbox" checked />
+              <div>
+                <strong>Stabilize Mobile Camera(s)</strong>
+                <small>Gyroflow optical-flow + rolling-shutter + GPU render (cached per file).</small>
+              </div>
+            </label>
+            <select id="selStabilizePreset" title="Stabilization strength">
+              <option value="gentle">Light (11% crop)</option>
+              <option value="balanced" selected>Balanced (15% crop)</option>
+              <option value="cinematic">Strong / Cinema Gimbal (20% crop)</option>
+            </select>
+          </div>
+          <label class="toggle-row">
+            <input id="chkStabilizeKeptOnly" type="checkbox" checked />
+            <div>
+              <strong>Stabilize kept cuts only (Fast, &plusmn;2s handles)</strong>
+              <small>Skips rendering discarded pauses &amp; floor shots; uncheck to stabilize entire video.</small>
+            </div>
+          </label>
+        </div>
+
+        <div class="sync-cta-row">
+          <button id="btnSync" class="btn btn-accent btn-lg" disabled>
+            <span id="btnSyncSpinner" class="btn-spinner hidden" aria-hidden="true"></span>
+            <span id="btnSyncText">Analyze &amp; Sync Audio</span>
+          </button>
+          <button id="btnCancelSync" class="btn btn-danger btn-sm hidden" type="button">
+            Cancel
+          </button>
+          <div id="syncMetaPill" class="sync-meta-pill hidden">
+            <span class="pulse-dot"></span>
+            <span id="heartbeatText">Engine active</span>
+            <span class="sep">&bull;</span>
+            <span id="elapsedTimer" class="elapsed-timer">00:00</span>
+          </div>
+        </div>
+
+        <div id="activityPanel" class="activity-panel hidden">
+          <div class="activity-header">
+            <div class="activity-left">
+              <div id="eqBars" class="eq-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <span id="stageBadge" class="stage-badge">INITIALIZING</span>
+              <span id="progressLabel" class="progress-label">Starting audio engine...</span>
+            </div>
+            <span id="progressPct" class="progress-pct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div id="progressFill" class="progress-fill active"></div>
+          </div>
+          <div id="stepFeed" class="step-feed"></div>
+        </div>
+
+        <div class="preview-section">
+          <div class="preview-header">
+            <h3>Aligned Timeline Preview</h3>
+            <div class="preview-tools">
+              <button id="btnZoomOut" class="btn btn-ghost btn-xs">-</button>
+              <span id="zoomLabel" class="zoom-label">1.0x</span>
+              <button id="btnZoomIn" class="btn btn-ghost btn-xs">+</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="timelineCanvas" width="900" height="280"></canvas>
+          </div>
+          <div id="placementDetails" class="placement-list"></div>
+        </div>
+
+        <div id="exportCard" class="export-card hidden">
+          <div class="export-info">
+            <div class="export-badge">FCPXML 1.10 READY</div>
+            <div id="exportPathText" class="export-path"></div>
+            <div class="export-hint">
+              In <strong>DaVinci Resolve Free</strong>: run <code>Workspace &rarr; Scripts &rarr; Utility &rarr; MaestroSync</code> and click <strong>Import Latest Sync</strong>, or use <code>File &rarr; Import &rarr; Timeline...</code>
+            </div>
+          </div>
+          <div class="export-actions">
+            <button id="btnReExport" class="btn btn-secondary btn-sm">Re-Export FCPXML</button>
+            <button id="btnCopyPath" class="btn btn-primary btn-sm">Copy Path</button>
+            <button id="btnReveal" class="btn btn-ghost btn-sm">Reveal in Explorer</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

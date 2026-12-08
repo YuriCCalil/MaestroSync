@@ -1,0 +1,12 @@
+node_modules/
+dist/
+runtime/
+tools/gyroflow/
+tools/models/
+tools/ffmpeg/
+*.log
+*.tmp*
+*.partial*
+.env*
+.DS_Store
+Thumbs.db
